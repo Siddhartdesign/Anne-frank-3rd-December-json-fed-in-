@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Anne Frank — Calendar UI prototype</title>
+
+<style>
+  :root{
+    --bg:#f8f6f2;
+    --panel:#ffffff;
+    --muted:#bdb6ad;
+    --accent:#e6c85b;
+    --cell-size:64px;
+    --gap:18px;
+    --max-width:1100px;
+  }
+  html,body{height:100%;margin:0;background:var(--bg);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial;}
+  .wrap{max-width:var(--max-width);margin:28px auto;padding:20px;
+    display:flex;gap:28px;align-items:flex-start;}
+
+  .logo{position:fixed;left:18px;top:18px;width:80px;height:80px;
+    border-radius:6px;overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,.08);
+    background:#fff;display:flex;align-items:center;justify-content:center;
+    cursor:pointer}
+  .logo img{width:100%;height:100%;object-fit:cover;display:block}
+
+  .topnav{width:100%;display:flex;justify-content:center;margin-bottom:8px;gap:12px}
+  .tab{padding:8px 16px;border-radius:8px;background:transparent;
+    border:1px solid transparent;color:#333;font-weight:600;cursor:pointer}
+  .tab.active{background:var(--panel);box-shadow:0 6px 18px rgba(0,0,0,.06)}
+  .tab.disabled{opacity:.4;pointer-events:none}
+
+  .left-column{width:220px;flex:0 0 220px;display:flex;flex-direction:column;align-items:center;gap:18px}
+  .picker{width:100%;background:var(--panel);padding:12px;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.04);}
+  .wheel{display:flex;gap:8px;align-items:flex-start;justify-content:center}
+  .arrow{width:36px;height:28px;border-radius:6px;border:1px solid #ddd;background:white;
+    display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .wheel-col{width:64px;height:160px;overflow:auto;scroll-snap-type:y mandatory;border-radius:6px}
+  .wheel-col::-webkit-scrollbar{width:6px}
+  .wheel-item{height:40px;display:flex;align-items:center;justify-content:center;border-radius:6px;
+    background:transparent;scroll-snap-align:center;cursor:pointer}
+  .wheel-item.active{background:#f2f0ec;font-weight:700}
+
+  .main{flex:1;display:flex;flex-direction:column;align-items:center}
+  .panel{width:100%;background:var(--panel);padding:26px;border-radius:10px;
+    box-shadow:0 12px 30px rgba(0,0,0,.06)}
+  .month-title{font-family:'Times New Roman',serif;font-size:32px;margin-bottom:12px;text-align:left}
+  .grid{display:grid;grid-template-columns:repeat(7,var(--cell-size));
+    grid-auto-rows:var(--cell-size);gap:12px;justify-content:center}
+  .cell{width:var(--cell-size);height:var(--cell-size);border-radius:8px;border:1px solid #eee;
+    display:flex;align-items:center;justify-content:center;font-weight:600;color:#222;background:white;position:relative}
+  .cell.empty{opacity:.45}
+  .cell.milestone{background:var(--accent);color:#111}
+  .cell .star{position:absolute;right:6px;top:6px;font-size:12px;line-height:1}
+
+  @media(max-width:900px){
+    .wrap{flex-direction:column;padding:14px}
+    .left-column{width:100%;order:2;display:flex;flex-direction:row;justify-content:center}
+    .main{order:1;width:100%}
+    .panel{padding:16px}
+    :root{--cell-size:52px;--gap:12px}
+    .wheel-col{height:120px}
+  }
+</style>
+</head>
+
+<body>
+
+<!-- top-left image -->
+<div class="logo" id="anneBtn">
+  <img src="anne.jpg" alt="Anne">
+</div>
+
+<!-- navigation -->
+<div style="max-width:var(--max-width);margin:14px auto 0;display:flex;justify-content:center">
+  <div class="topnav">
+    <button class="tab active" data-view="monthly">Monthly</button>
+    <button class="tab" data-view="yearly">Yearly</button>
+    <button class="tab disabled">Annotations</button>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <!-- left picker -->
+  <div class="left-column">
+    <div class="picker">
+      <small style="color:var(--muted);display:block;margin-bottom:6px">Year • Month • Date</small>
+      <div class="wheel">
+
+        <div style="display:flex;flex-direction:column;align-items:center;margin-right:6px">
+          <div class="arrow" id="yearUp">▲</div>
+          <div class="wheel-col" id="yearCol"></div>
+          <div class="arrow" id="yearDown">▼</div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;align-items:center;margin-right:6px">
+          <div class="arrow" id="monthUp">▲</div>
+          <div class="wheel-col" id="monthCol"></div>
+          <div class="arrow" id="monthDown">▼</div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;align-items:center">
+          <div class="arrow" id="dateUp">▲</div>
+          <div class="wheel-col" id="dateCol"></div>
+          <div class="arrow" id="dateDown">▼</div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- main -->
+  <div class="main">
+    <div class="panel">
+      <div class="month-title" id="monthTitle">June 1942</div>
+      <div class="grid" id="calendarGrid"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- modal -->
+<div id="introModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);align-items:center;justify-content:center">
+  <div style="background:white;padding:20px;border-radius:10px;max-width:700px">
+    <h2>About Anne</h2>
+    <p>This can show the first page or her introduction.</p>
+    <button id="closeModal">Close</button>
+  </div>
+</div>
+
+<script>
+/* ===============================
+   LOAD YOUR JSON AS-IS
+================================ */
+let entries = {};
+
+fetch("Anne_Frank_Diary.json")
+  .then(r => r.json())
+  .then(json => {
+    entries = flattenEntries(json);
+    renderCalendar();
+  });
+
+/* Turn Year→Month→Array into simple YYYY-MM-DD lookup */
+function flattenEntries(json){
+  const out = {};
+
+  for(const year in json){
+    if(year === "Postscript") continue;
+
+    const months = json[year];
+    for(const month in months){
+      const arr = months[month];
+      for(const item of arr){
+        const iso = item.iso || item.date || "";
+        if(!iso) continue;
+        out[iso] = {
+          milestone: item.milestone || false,
+          theme: item.theme || "",
+          text: item.text || ""
+        };
+      }
+    }
+  }
+  return out;
+}
+
+/* calendar helpers */
+const MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
+const START_YEAR=1942, END_YEAR=1944;
+
+let state={year:1942,month:5,date:1};
+
+function iso(y,m,d){
+  return `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+}
+
+/* wheels */
+function buildWheelLists(){
+  let yc=document.getElementById('yearCol'),
+      mc=document.getElementById('monthCol'),
+      dc=document.getElementById('dateCol');
+  yc.innerHTML=''; mc.innerHTML=''; dc.innerHTML='';
+
+  for(let y=START_YEAR;y<=END_YEAR;y++){
+    let el=document.createElement('div'); el.className='wheel-item'; el.textContent=y;
+    el.dataset.year=y; if(y===state.year) el.classList.add('active');
+    el.onclick=()=>{state.year=y; syncUI(); renderCalendar();};
+    yc.appendChild(el);
+  }
+  for(let m=0;m<12;m++){
+    let el=document.createElement('div'); el.className='wheel-item'; el.textContent=MONTHS[m];
+    el.dataset.month=m; if(m===state.month) el.classList.add('active');
+    el.onclick=()=>{state.month=m; syncUI(); renderCalendar();};
+    mc.appendChild(el);
+  }
+  for(let d=1;d<=31;d++){
+    let el=document.createElement('div'); el.className='wheel-item'; el.textContent=d;
+    el.dataset.date=d; if(d===state.date) el.classList.add('active');
+    el.onclick=()=>{state.date=d; syncUI(); renderCalendar();};
+    dc.appendChild(el);
+  }
+}
+
+function scrollToActive(col){
+  const a=col.querySelector('.wheel-item.active');
+  if(a) col.scrollTop = a.offsetTop - col.clientHeight/2 + a.clientHeight/2;
+}
+
+function attachArrows(){
+  yearUp.onclick = ()=>{state.year=Math.max(START_YEAR,state.year-1); syncUI(); renderCalendar();};
+  yearDown.onclick = ()=>{state.year=Math.min(END_YEAR,state.year+1); syncUI(); renderCalendar();};
+  monthUp.onclick = ()=>{state.month=Math.max(0,state.month-1); syncUI(); renderCalendar();};
+  monthDown.onclick = ()=>{state.month=Math.min(11,state.month+1); syncUI(); renderCalendar();};
+  dateUp.onclick = ()=>{state.date=Math.max(1,state.date-1); syncUI(); renderCalendar();};
+  dateDown.onclick = ()=>{state.date=Math.min(31,state.date+1); syncUI(); renderCalendar();};
+}
+
+/* rendering */
+function renderCalendar(){
+  const grid=document.getElementById('calendarGrid');
+  grid.innerHTML='';
+  const y=state.year, m=state.month;
+  const first=new Date(y,m,1).getDay();
+  const days=new Date(y,m+1,0).getDate();
+  const total=35;
+  let day=1;
+
+  for(let i=0;i<total;i++){
+    const cell=document.createElement('div');
+    cell.className='cell empty';
+
+    if(i>=first && day<=days){
+      cell.textContent=day;
+      cell.classList.remove('empty');
+      const key=iso(y,m,day);
+      const data=entries[key];
+
+      if(data && data.milestone){
+        cell.classList.add('milestone');
+        const s=document.createElement('span'); s.className='star'; s.textContent='★';
+        cell.appendChild(s);
+      } else if(data){
+        cell.style.boxShadow="inset 0 -6px 0 rgba(230,200,80,0.12)";
+      } else {
+        cell.style.opacity=0.6;
+      }
+      day++;
+    }
+    grid.appendChild(cell);
+  }
+
+  monthTitle.textContent=`${MONTHS[m]} ${y}`;
+  syncWheelActive();
+}
+
+function syncWheelActive(){
+  const yc=yearCol,mc=monthCol,dc=dateCol;
+  [...yc.children].forEach(el=>el.classList.toggle('active',+el.dataset.year===state.year));
+  [...mc.children].forEach(el=>el.classList.toggle('active',+el.dataset.month===state.month));
+  [...dc.children].forEach(el=>el.classList.toggle('active',+el.dataset.date===state.date));
+  scrollToActive(yc); scrollToActive(mc); scrollToActive(dc);
+}
+
+/* modal */
+anneBtn.onclick=()=>{introModal.style.display='flex'};
+closeModal.onclick=()=>{introModal.style.display='none'};
+
+/* init */
+buildWheelLists();
+attachArrows();
+renderCalendar();
+</script>
+
+</body>
+</html>
