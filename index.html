@@ -126,7 +126,7 @@
 <div id="introModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);align-items:center;justify-content:center">
   <div style="background:white;padding:20px;border-radius:10px;max-width:700px">
     <h2>About Anne</h2>
-    <p>This can show the first page or her introduction.</p>
+    <p>(You can put intro content here.)</p>
     <button id="closeModal">Close</button>
   </div>
 </div>
@@ -144,27 +144,32 @@ fetch("Anne_Frank_Diary.json")
     renderCalendar();
   });
 
-/* Turn Year→Month→Array into simple YYYY-MM-DD lookup */
+/* FIXED: Your JSON uses chronological_data → year → month → entries */
 function flattenEntries(json){
   const out = {};
+  const root = json.chronological_data;  // << THIS FIX MAKES YOUR SITE WORK
 
-  for(const year in json){
-    if(year === "Postscript") continue;
+  for(const year in root){
+    const months = root[year];
 
-    const months = json[year];
     for(const month in months){
       const arr = months[month];
+
       for(const item of arr){
-        const iso = item.iso || item.date || "";
-        if(!iso) continue;
+
+        // Convert "14/06/1942" → "1942-06-14"
+        const [day, mon, yr] = item.date.split("/");
+        const iso = `${yr}-${mon.padStart(2,'0')}-${day.padStart(2,'0')}`;
+
         out[iso] = {
-          milestone: item.milestone || false,
+          milestone: (item.milestone || "").includes("YES"),
           theme: item.theme || "",
           text: item.text || ""
         };
       }
     }
   }
+
   return out;
 }
 
